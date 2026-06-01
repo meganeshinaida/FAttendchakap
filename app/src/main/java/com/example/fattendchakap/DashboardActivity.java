@@ -3,39 +3,41 @@ package com.example.fattendchakap;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Button;
-
+import android.widget.LinearLayout;
+import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 public class DashboardActivity extends AppCompatActivity{
-    private Button enrollStudentBtn;
-    private Button takeAttendanceBtn;
+    private LinearLayout enrollmentCard;
+    private LinearLayout attendanceCard;
 
     @Override
-    protected void onCreate(Bundle saveInstanceState){
-        super.onCreate(saveInstanceState);
-        setContentView(R.layout.activity_dashboard);
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_dashboard); // Map structure directly to our new dashboard layout template
 
-        enrollStudentBtn=findViewById(R.id.btn_enroll_mode);
-        takeAttendanceBtn=findViewById(R.id.btn_attendance_mode);
+        // Locate our layout blocks via their distinct XML ID properties
+        enrollmentCard = findViewById(R.id.card_enrollment);
+        attendanceCard = findViewById(R.id.card_attendance);
 
-        enrollStudentBtn.setOnClickListener(new View.OnClickListener() {
+        // Map Click Interaction Handler for the Enrollment Card View
+        enrollmentCard.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(DashboardActivity.this, EnrollmentActivity.class);
-                startActivity(intent);
+                // Route user to the Profile Enrollment input activity screen
+                Intent goEnroll = new Intent(DashboardActivity.this, EnrollmentActivity.class);
+                startActivity(goEnroll);
             }
         });
 
-        takeAttendanceBtn.setOnClickListener(new View.OnClickListener() {
+        // Map Click Interaction Handler for the Live Camera Attendance Scan Card View
+        attendanceCard.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-
-                Intent intent = new Intent(DashboardActivity.this, AttendanceActivity.class);
-                startActivity(intent);
+                // Route user forward to the CameraX viewfinder scanner screen
+                Intent goScan = new Intent(DashboardActivity.this, AttendanceActivity.class);
+                startActivity(goScan);
             }
         });
-
     }
-
 }

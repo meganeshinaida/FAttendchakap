@@ -26,6 +26,8 @@
             android:exported="false"/>
         <activity android:name=".DashboardActivity"
             android:exported="false"/>
+        <activity android:name=".EnrollmentActivity"
+            android:exported="false"/>
 <!--        <activity android:name=""/>-->
     </application>
 
