@@ -6,7 +6,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#F9F9F9"
+        android:background="#FFF"
         android:gravity="center_vertical"
         android:orientation="vertical"
         android:padding="24dp">

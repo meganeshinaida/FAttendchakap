@@ -20,7 +20,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="BTech Software Engineering Hub"
+            android:text="BTech Software Engineering"
             android:textSize="14sp"
             android:textColor="#64748B"
             android:textStyle="bold"
@@ -44,14 +44,7 @@
                 android:text="👤  Enroll Student"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="#2196F3" /> <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Register a new software student profile and map their custom facial vector template landmarks into the system database."
-            android:textSize="13sp"
-            android:textColor="#64748B"
-            android:layout_marginTop="8dp"
-            android:lineSpacingMultiplier="1.2" />
+                android:textColor="#2196F3" />
         </LinearLayout>
 
         <LinearLayout
@@ -72,14 +65,7 @@
                 android:text="📷  Live Attendance Scan"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="#4CAF50" /> <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Boot up the CameraX engine, detect student faces using ML Kit, and compare facial embeddings locally via TensorFlow Lite."
-            android:textSize="13sp"
-            android:textColor="#64748B"
-            android:layout_marginTop="8dp"
-            android:lineSpacingMultiplier="1.2" />
+                android:textColor="#4CAF50" />
         </LinearLayout>
 
         <TextView
