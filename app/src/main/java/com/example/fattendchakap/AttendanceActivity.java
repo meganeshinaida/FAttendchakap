@@ -1,23 +1,52 @@
-package com.example.fattendchakap;
+﻿package com.example.fattendchakap;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.camera.core.CameraSelector;
+import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.ImageCapture;
+import androidx.camera.core.ImageCaptureException;
+import androidx.camera.core.ImageProxy;
 import androidx.camera.core.Preview;
 import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.view.PreviewView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+
+import com.google.android.gms.tasks.OnFailureListener;
+import com.google.android.gms.tasks.OnSuccessListener;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageReference;
+import com.google.firebase.storage.UploadTask;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.face.Face;
+import com.google.mlkit.vision.face.FaceDetection;
+import com.google.mlkit.vision.face.FaceDetector;
+import com.google.mlkit.vision.face.FaceDetectorOptions;
+
 import com.google.common.util.concurrent.ListenableFuture;
+import com.example.fattendchakap.ml.FaceEmbeddingManager;
+import com.example.fattendchakap.db.StudentDatabase;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 public class AttendanceActivity extends AppCompatActivity {
@@ -31,11 +60,19 @@ public class AttendanceActivity extends AppCompatActivity {
     private Button cameraShutterBtn;
 
     private String operatingMode = "ATTENDANCE";
-    private String targetStudentName = "";
-    private String targetStudentId = "";
+    private String targetStudentName = "Unknown learner";
+    private String targetStudentId = "ANON";
 
     private ImageCapture imageCapture;
     private ProcessCameraProvider cameraProvider;
+
+    private boolean firebaseAvailable = false;
+    private FirebaseFirestore firestore;
+    private FirebaseStorage storage;
+    private boolean attendanceMarked = false;
+    private FaceDetector faceDetector;
+    private FaceEmbeddingManager embeddingManager;
+    private StudentDatabase studentDatabase;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,29 +84,33 @@ public class AttendanceActivity extends AppCompatActivity {
         recognitionStatusText = findViewById(R.id.tv_recognition_status);
         cameraShutterBtn = findViewById(R.id.btn_shutter_capture);
 
+        firebaseAvailable = FirebaseUtil.initIfNeeded(this);
+        if (firebaseAvailable) {
+            firestore = FirebaseFirestore.getInstance();
+            storage = FirebaseStorage.getInstance();
+        }
+
+        embeddingManager = new FaceEmbeddingManager(this);
+        studentDatabase = new StudentDatabase(this);
+        createFaceDetector();
+
         if (getIntent().hasExtra("MODE")) {
             operatingMode = getIntent().getStringExtra("MODE");
             targetStudentName = getIntent().getStringExtra("STUDENT_NAME");
             targetStudentId = getIntent().getStringExtra("STUDENT_ID");
         }
 
-        // Configure layout visibility based strictly on core operational tracks
-        if (operatingMode.equals("ENROLL")) {
-            modeTitleDisplay.setText("Registering Face: " + targetStudentName);
-            recognitionStatusText.setText("Align face inside preview window");
-            cameraShutterBtn.setVisibility(View.VISIBLE);
+        if ("ENROLL".equals(operatingMode)) {
+            modeTitleDisplay.setText(getString(R.string.camera_mode_enroll) + ": " + targetStudentName);
+            recognitionStatusText.setText(getString(R.string.status_align_face));
+            cameraShutterBtn.setVisibility(Button.VISIBLE);
         } else {
-            modeTitleDisplay.setText("Live Attendance Scanning Session");
-            recognitionStatusText.setText("Looking for enrolled face profiles...");
-            cameraShutterBtn.setVisibility(View.GONE); // Hidden for real-time frame scanning loop
+            modeTitleDisplay.setText(getString(R.string.camera_mode_attendance));
+            recognitionStatusText.setText(getString(R.string.attendance_ready));
+            cameraShutterBtn.setVisibility(Button.GONE);
         }
 
-        cameraShutterBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                captureAndSaveFaceTemplate();
-            }
-        });
+        cameraShutterBtn.setOnClickListener(v -> captureAndSaveFaceTemplate());
 
         if (isCameraPermissionGranted()) {
             initializeCameraHardwareEngine();
@@ -78,14 +119,20 @@ public class AttendanceActivity extends AppCompatActivity {
         }
     }
 
-    private void initializeCameraHardwareEngine() {
-        ListenableFuture<ProcessCameraProvider> cameraProviderFuture =
-                ProcessCameraProvider.getInstance(this);
+    private void createFaceDetector() {
+        FaceDetectorOptions options = new FaceDetectorOptions.Builder()
+                .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+                .setContourMode(FaceDetectorOptions.CONTOUR_MODE_NONE)
+                .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_NONE)
+                .build();
+        faceDetector = FaceDetection.getClient(options);
+    }
 
+    private void initializeCameraHardwareEngine() {
+        ListenableFuture<ProcessCameraProvider> cameraProviderFuture = ProcessCameraProvider.getInstance(this);
         cameraProviderFuture.addListener(() -> {
             try {
                 cameraProvider = cameraProviderFuture.get();
-
                 Preview preview = new Preview.Builder().build();
                 preview.setSurfaceProvider(viewFinderView.getSurfaceProvider());
 
@@ -93,21 +140,175 @@ public class AttendanceActivity extends AppCompatActivity {
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                         .build();
 
+                ImageAnalysis analysis = new ImageAnalysis.Builder()
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .build();
+                analysis.setAnalyzer(ContextCompat.getMainExecutor(this), this::analyzeFrame);
+
                 CameraSelector cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA;
-
                 cameraProvider.unbindAll();
-                cameraProvider.bindToLifecycle(this, cameraSelector, preview, imageCapture);
-
+                cameraProvider.bindToLifecycle(this, cameraSelector, preview, imageCapture, analysis);
             } catch (ExecutionException | InterruptedException e) {
-                Log.e(TAG, "Failed binding CameraX use cases framework", e);
+                Log.e(TAG, "Failed binding CameraX use cases", e);
             }
         }, ContextCompat.getMainExecutor(this));
     }
 
+    private void analyzeFrame(ImageProxy imageProxy) {
+        if (faceDetector == null) {
+            imageProxy.close();
+            return;
+        }
+
+        if (imageProxy.getImage() == null) {
+            imageProxy.close();
+            return;
+        }
+
+        try {
+            InputImage image = InputImage.fromMediaImage(imageProxy.getImage(), imageProxy.getImageInfo().getRotationDegrees());
+            faceDetector.process(image)
+                    .addOnSuccessListener(faces -> handleFaceDetectionResult(faces))
+                    .addOnFailureListener(e -> Log.w(TAG, "Face detection failed", e))
+                    .addOnCompleteListener(task -> imageProxy.close());
+        } catch (Exception e) {
+            imageProxy.close();
+            Log.w(TAG, "Frame analyzer error", e);
+        }
+    }
+
+    private void handleFaceDetectionResult(List<Face> faces) {
+        if (faces.isEmpty()) {
+            runOnUiThread(() -> recognitionStatusText.setText(getString(R.string.status_detecting)));
+            return;
+        }
+
+        if (faces.size() > 0) {
+            Face detectedFace = faces.get(0);
+            Map<String, Float> enrolledFeatures = studentDatabase.loadEnrollment(targetStudentId);
+            
+            if (enrolledFeatures != null && "ATTENDANCE".equals(operatingMode)) {
+                Map<String, Float> currentFeatures = embeddingManager.extractFaceFeatures(detectedFace);
+                float similarity = embeddingManager.computeSimilarity(enrolledFeatures, currentFeatures);
+                
+                if (similarity > 0.65f && !attendanceMarked) {
+                    runOnUiThread(() -> recognitionStatusText.setText("Match found! " + String.format("%.1f%%", similarity * 100)));
+                    attendanceMarked = true;
+                    markAttendance();
+                }
+            }
+        }
+        
+        runOnUiThread(() -> recognitionStatusText.setText(getString(R.string.status_face_detected)));
+    }
+
+    private void markAttendance() {
+        runOnUiThread(() -> recognitionStatusText.setText(getString(R.string.attendance_marked)));
+        if (!firebaseAvailable || firestore == null) {
+            Toast.makeText(this, "Attendance captured locally.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Map<String, Object> attendanceRecord = new HashMap<>();
+        attendanceRecord.put("studentName", targetStudentName != null ? targetStudentName : "Unknown learner");
+        attendanceRecord.put("studentId", targetStudentId != null ? targetStudentId : "ANON");
+        attendanceRecord.put("timestamp", FieldValue.serverTimestamp());
+
+        firestore.collection("attendance")
+                .add(attendanceRecord)
+                .addOnSuccessListener(documentReference -> Toast.makeText(this, "Attendance record saved.", Toast.LENGTH_SHORT).show())
+                .addOnFailureListener(e -> Toast.makeText(this, "Unable to save attendance: " + e.getMessage(), Toast.LENGTH_LONG).show());
+    }
+
     private void captureAndSaveFaceTemplate() {
-        if (imageCapture == null) return;
-        recognitionStatusText.setText("Processing Vector Landmarks...");
-        Toast.makeText(this, "Snapshot captured for: " + targetStudentName, Toast.LENGTH_SHORT).show();
+        if (imageCapture == null) {
+            return;
+        }
+
+        recognitionStatusText.setText("Processing capture...");
+        File photoFile = new File(getCacheDir(), "face_capture_" + System.currentTimeMillis() + ".jpg");
+        ImageCapture.OutputFileOptions options = new ImageCapture.OutputFileOptions.Builder(photoFile).build();
+
+        imageCapture.takePicture(options, ContextCompat.getMainExecutor(this), new ImageCapture.OnImageSavedCallback() {
+            @Override
+            public void onImageSaved(@NonNull ImageCapture.OutputFileResults outputFileResults) {
+                detectAndUploadPhoto(photoFile);
+            }
+
+            @Override
+            public void onError(@NonNull ImageCaptureException exception) {
+                Toast.makeText(AttendanceActivity.this, "Capture failed: " + exception.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void detectAndUploadPhoto(File photoFile) {
+        try {
+            InputImage image = InputImage.fromFilePath(this, Uri.fromFile(photoFile));
+            faceDetector.process(image)
+                    .addOnSuccessListener(faces -> {
+                        if (faces.isEmpty()) {
+                            runOnUiThread(() -> recognitionStatusText.setText(getString(R.string.status_face_not_found)));
+                            Toast.makeText(this, "No face was detected. Please try again.", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        runOnUiThread(() -> recognitionStatusText.setText(getString(R.string.face_capture_success)));
+                        if (firebaseAvailable && storage != null) {
+                            uploadEnrollmentPhoto(photoFile);
+                        } else {
+                            Toast.makeText(this, "Face image saved locally.", Toast.LENGTH_SHORT).show();
+                        }
+                    })
+                    .addOnFailureListener(e -> Toast.makeText(this, "Face detection failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+        } catch (IOException e) {
+            Toast.makeText(this, "Unable to process photo: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void uploadEnrollmentPhoto(File photoFile) {
+        Uri fileUri = Uri.fromFile(photoFile);
+        StorageReference reference = storage.getReference().child("enrollments/" + targetStudentId + ".jpg");
+        reference.putFile(fileUri)
+                .addOnSuccessListener(taskSnapshot -> reference.getDownloadUrl().addOnSuccessListener(uri -> saveEnrollmentProfile(uri.toString())))
+                .addOnFailureListener(e -> Toast.makeText(AttendanceActivity.this, "Upload failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+    }
+
+    private void saveEnrollmentProfile(String imageUrl) {
+        // Extract embedding from the captured face and save locally
+        if (faceDetector != null) {
+            try {
+                File photoFile = new File(getCacheDir(), "temp_face.jpg");
+                InputImage image = InputImage.fromFilePath(this, Uri.fromFile(photoFile));
+                faceDetector.process(image)
+                        .addOnSuccessListener(faces -> {
+                            if (!faces.isEmpty()) {
+                                Face face = faces.get(0);
+                                Map<String, Float> features = embeddingManager.extractFaceFeatures(face);
+                                studentDatabase.saveEnrollment(targetStudentId, features);
+                                Toast.makeText(this, "Face enrollment saved locally.", Toast.LENGTH_SHORT).show();
+                            }
+                        })
+                        .addOnFailureListener(e -> Toast.makeText(this, "Embedding extraction failed.", Toast.LENGTH_SHORT).show());
+            } catch (IOException e) {
+                Log.e(TAG, "Failed to extract embedding", e);
+            }
+        }
+        
+        if (firestore == null) {
+            return;
+        }
+
+        Map<String, Object> student = new HashMap<>();
+        student.put("studentId", targetStudentId);
+        student.put("studentName", targetStudentName);
+        student.put("photoUrl", imageUrl);
+        student.put("updatedAt", FieldValue.serverTimestamp());
+
+        firestore.collection("students")
+                .document(targetStudentId)
+                .set(student)
+                .addOnSuccessListener(aVoid -> Toast.makeText(AttendanceActivity.this, "Student profile updated.", Toast.LENGTH_SHORT).show())
+                .addOnFailureListener(e -> Toast.makeText(AttendanceActivity.this, "Profile save failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
     }
 
     private boolean isCameraPermissionGranted() {
@@ -130,6 +331,17 @@ public class AttendanceActivity extends AppCompatActivity {
                 Toast.makeText(this, "Camera access permission is strictly required.", Toast.LENGTH_LONG).show();
                 finish();
             }
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (faceDetector != null) {
+            faceDetector.close();
+        }
+        if (embeddingManager != null) {
+            embeddingManager.close();
         }
     }
 }

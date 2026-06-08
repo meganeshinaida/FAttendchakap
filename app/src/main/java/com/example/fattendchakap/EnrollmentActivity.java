@@ -9,6 +9,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.firebase.firestore.FirebaseFirestore;
+
+import java.util.HashMap;
+import java.util.Map;
+
 public class EnrollmentActivity extends AppCompatActivity {
 
     private EditText studentIdInput;
@@ -16,10 +21,18 @@ public class EnrollmentActivity extends AppCompatActivity {
     private Button nextCaptureBtn;
     private TextView backBtn;
 
+    private boolean firebaseAvailable = false;
+    private FirebaseFirestore firestore;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_enrollement);
+
+        firebaseAvailable = FirebaseUtil.initIfNeeded(this);
+        if (firebaseAvailable) {
+            firestore = FirebaseFirestore.getInstance();
+        }
 
         studentIdInput = findViewById(R.id.et_student_id);
         studentNameInput = findViewById(R.id.et_student_name);
@@ -41,10 +54,34 @@ public class EnrollmentActivity extends AppCompatActivity {
             return;
         }
 
-        // Bundle data and transition to the Live Camera/Attendance Screen
+        if (firebaseAvailable && firestore != null) {
+            Map<String, Object> student = new HashMap<>();
+            student.put("studentId", studentId);
+            student.put("name", studentName);
+            student.put("enrolledAt", System.currentTimeMillis());
+
+            firestore.collection("students")
+                    .document(studentId)
+                    .set(student)
+                    .addOnSuccessListener(aVoid -> {
+                        Toast.makeText(this, "Profile saved — proceed to capture.", Toast.LENGTH_SHORT).show();
+                        openCameraForEnrollment(studentId, studentName);
+                    })
+                    .addOnFailureListener(e -> {
+                        Toast.makeText(this, "Failed saving profile: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    });
+
+            return;
+        }
+
+        // Fallback: proceed without remote persistence
+        openCameraForEnrollment(studentId, studentName);
+    }
+
+    private void openCameraForEnrollment(String id, String name) {
         Intent goToCamera = new Intent(EnrollmentActivity.this, AttendanceActivity.class);
-        goToCamera.putExtra("STUDENT_ID", studentId);
-        goToCamera.putExtra("STUDENT_NAME", studentName);
+        goToCamera.putExtra("STUDENT_ID", id);
+        goToCamera.putExtra("STUDENT_NAME", name);
         goToCamera.putExtra("MODE", "ENROLL"); // Tells the camera screen to act as an enrollment engine
         startActivity(goToCamera);
     }

@@ -1,83 +1,128 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_height="match_parent"
+    android:background="#F8FAFC">
+
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:padding="24dp"
-        android:background="#F8FAFC"> <TextView
-        android:id="@+id/tv_dashboard_title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="FaceAttend"
-        android:textSize="32sp"
-        android:textStyle="bold"
-        android:textColor="#1E293B"
-        android:layout_marginTop="24dp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="BTech Software Engineering"
-            android:textSize="14sp"
-            android:textColor="#64748B"
-            android:textStyle="bold"
-            android:layout_marginBottom="36dp" />
+        android:padding="24dp">
 
         <LinearLayout
-            android:id="@+id/card_enrollment"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="20dp"
-            android:background="@drawable/dashboard_card_bg"
-            android:layout_marginBottom="18dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?android:attr/selectableItemBackground">
+            android:orientation="vertical">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="👤  Enroll Student"
-                android:textSize="18sp"
+                android:text="@string/dashboard_title"
+                android:textSize="32sp"
                 android:textStyle="bold"
-                android:textColor="#2196F3" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/card_attendance"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="20dp"
-            android:background="@drawable/dashboard_card_bg"
-            android:layout_marginBottom="18dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?android:attr/selectableItemBackground">
+                android:textColor="#0F172A"
+                android:layout_marginTop="24dp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="📷  Live Attendance Scan"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:textColor="#4CAF50" />
+                android:text="@string/dashboard_subtitle"
+                android:textSize="14sp"
+                android:textColor="#475569"
+                android:layout_marginBottom="32dp" />
+
+            <LinearLayout
+                android:id="@+id/card_enrollment"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:background="@drawable/dashboard_card_bg"
+                android:layout_marginBottom="16dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/card_enroll"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="#2563EB" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_attendance"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:background="@drawable/dashboard_card_bg"
+                android:layout_marginBottom="16dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/card_take_attendance"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="#16A34A" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_reports"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:background="@drawable/dashboard_card_bg"
+                android:layout_marginBottom="16dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/card_reports"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="#0F766E" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_settings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:background="@drawable/dashboard_card_bg"
+                android:layout_marginBottom="24dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/card_settings"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="#7C3AED" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_status_footer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/status_ready"
+                android:textSize="12sp"
+                android:textColor="#64748B" />
+
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/tv_status_footer"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="0dp"
-            android:text="System Status: Ready"
-            android:textSize="12sp"
-            android:textColor="#94A3B8"
-            android:textStyle="bold" />
-
-    </LinearLayout>
+    </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

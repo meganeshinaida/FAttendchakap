@@ -3,6 +3,7 @@
 ## Prerequisites
 
 ### Java Development Kit (JDK)
+
 **⚠️ IMPORTANT**: Gradle 8.7 requires **JDK 17, 21, or 23**. It is NOT compatible with Java 26+.
 
 **Current system has**: JDK 26.0.1 ❌
@@ -11,6 +12,7 @@
 #### Solution: Install Compatible JDK
 
 **Option A: Download JDK 21 (Recommended)**
+
 1. Go to: https://www.oracle.com/java/technologies/downloads/#java21
 2. Download JDK 21 for Windows
 3. Install to: `C:\Program Files\Java\jdk-21.0.x`
@@ -21,9 +23,11 @@
 
 **Option B: Use Android Studio's Built-in JDK**
 Android Studio includes a compatible JDK. Find it at:
+
 - `C:\Program Files\Android\Android Studio\jbr` (check your installation path)
 
 ### Firebase Configuration
+
 1. Create Firebase project at: https://console.firebase.google.com
 2. Add Android app with package: `com.example.fattendchakap`
 3. Download `google-services.json`
@@ -34,6 +38,7 @@ Android Studio includes a compatible JDK. Find it at:
    - **Cloud Storage** → Create bucket
 
 ### Android SDK
+
 Requires: **SDK API level 34** (compileSdk) and **minSdk 28**
 
 ## Building Debug APK
@@ -41,11 +46,13 @@ Requires: **SDK API level 34** (compileSdk) and **minSdk 28**
 ### From Command Line
 
 **Set Java Home** (using JDK 21):
+
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-21.0.x"
 ```
 
 **Build**:
+
 ```bash
 # Clean build
 .\gradlew.bat clean app:assembleDebug
@@ -57,6 +64,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21.0.x"
 **Output APK**: `app/build/outputs/apk/debug/app-debug.apk`
 
 ### From Android Studio
+
 1. Open project in Android Studio
 2. Menu → Build → Build Bundle(s) / APK(s) → Build APK(s)
 3. Android Studio will automatically use its bundled JDK
@@ -64,13 +72,16 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21.0.x"
 ## Building Release/Signed APK
 
 ### Step 1: Create Keystore
+
 Generate a signing key (do this once):
+
 ```powershell
 $javaHome = "C:\Program Files\Java\jdk-21.0.x"
 & "$javaHome\bin\keytool.exe" -genkey -v -keystore faceattend-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias faceattend
 ```
 
 **Prompted values**:
+
 - Password: (choose a strong password, e.g., `FaceAttend2025!@#`)
 - Name: Your Full Name
 - Organizational Unit: (e.g., "Development")
@@ -84,6 +95,7 @@ $javaHome = "C:\Program Files\Java\jdk-21.0.x"
 ### Step 2: Add Signing Config to app/build.gradle
 
 Add before `buildTypes`:
+
 ```gradle
 signingConfigs {
     release {
@@ -125,16 +137,19 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21.0.x"
 ## Installation & Testing
 
 ### Install Debug APK
+
 ```powershell
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
 ### Test Login
+
 **Email**: `megane@yibs.com`  
 **Password**: `123456789`
 
 ### Test Features
-1. **Enrollment**: Login → Enroll → Add Student (e.g., "Alemu Tekle", "SE-2025-014") → Capture Face
+
+1. **Enrollment**: Login → Enroll → Add Student (e.g., "Megane Temfack", "SE-2025-014") → Capture Face
 2. **Attendance**: Login → Take Attendance → Face appears and matches enrolled student
 3. **Reports**: View recent attendance records
 4. **Settings**: Profile, logout, app info
@@ -148,9 +163,9 @@ name: Build & Test
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [main, develop]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   build:
@@ -161,7 +176,7 @@ jobs:
         uses: actions/setup-java@v3
         with:
           java-version: 21
-          distribution: 'oracle'
+          distribution: "oracle"
       - name: Build with Gradle
         run: ./gradlew assembleDebug
       - name: Upload APK
@@ -174,24 +189,30 @@ jobs:
 ## Troubleshooting
 
 ### Error: "Unsupported class file major version 70"
+
 **Cause**: Java 26 with Gradle 8.7  
 **Fix**: Install JDK 21 and set `JAVA_HOME` before building
 
 ### Error: "gradle.properties contains invalid org.gradle.java.home"
+
 **Cause**: Path in gradle.properties doesn't exist  
 **Fix**: Remove or comment out that line; set `JAVA_HOME` via environment variable instead
 
 ### Error: "google-services.json not found"
+
 **Cause**: Firebase configuration missing  
 **Fix**: Download from Firebase Console and place in `app/` directory
 
 ### APK won't install: "INSTALL_FAILED_DIFFERENT_CERT"
+
 **Cause**: Signature doesn't match previously installed APK  
 **Fix**: Uninstall old version first: `adb uninstall com.example.fattendchakap`
 
 ### Camera permission denied on device
+
 **Cause**: App permissions not granted  
-**Fix**: 
+**Fix**:
+
 1. Go to Settings → Apps → FaceAttend → Permissions
 2. Enable "Camera"
 3. Restart app
@@ -199,11 +220,13 @@ jobs:
 ## Performance & Optimization
 
 ### For Testing (Debug Build)
+
 - No minification
 - Full symbols for debugging
 - Slower but easier to troubleshoot
 
 ### For Release
+
 - ProGuard minification enabled (app size reduced ~40%)
 - Resource shrinking enabled
 - Optimized for performance
@@ -211,14 +234,17 @@ jobs:
 ## Next Steps
 
 1. **Device Testing**:
+
    - Test on Android device API 28+ with camera
    - Verify all activities and face recognition flow
 
 2. **Firebase Deployment**:
+
    - Move Firestore from "test mode" to production rules
    - Set up Cloud Functions for server-side enrollment verification
 
 3. **App Distribution**:
+
    - Sign with production key
    - Submit APK/AAB to Google Play
    - Set up beta testing via Play Console

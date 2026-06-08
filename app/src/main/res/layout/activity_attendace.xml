@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -8,6 +8,14 @@
         android:id="@+id/camera_preview_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
+
+    <View
+        android:id="@+id/face_overlay"
+        android:layout_width="280dp"
+        android:layout_height="320dp"
+        android:layout_centerHorizontal="true"
+        android:layout_centerVertical="true"
+        android:background="@drawable/face_frame_border" />
 
     <LinearLayout
         android:id="@+id/header_bar"
@@ -22,11 +30,11 @@
             android:id="@+id/tv_camera_mode_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Marking Attendance Session"
+            android:text="@string/camera_mode_attendance"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:textStyle="bold"
-            android:layout_gravity="center_horizontal"/>
+            android:layout_gravity="center_horizontal" />
     </LinearLayout>
 
     <LinearLayout
@@ -43,18 +51,19 @@
             android:id="@+id/tv_recognition_status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Detecting face..."
+            android:text="@string/status_detecting"
             android:textColor="#4CAF50"
             android:textSize="18sp"
             android:textStyle="bold"
-            android:layout_marginBottom="16dp"/>
+            android:layout_marginBottom="16dp" />
 
         <Button
             android:id="@+id/btn_shutter_capture"
             android:layout_width="76dp"
             android:layout_height="76dp"
-            android:background="@android:drawable/presence_online"
-            android:visibility="visible"/>
+            android:background="@drawable/button_capture_circle"
+            android:text="OK"
+            android:textColor="#FFFFFF"
+            android:visibility="gone" />
     </LinearLayout>
-
 </RelativeLayout>
