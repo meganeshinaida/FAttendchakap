@@ -64,7 +64,7 @@ public class EnrollmentActivity extends AppCompatActivity {
                     .document(studentId)
                     .set(student)
                     .addOnSuccessListener(aVoid -> {
-                        Toast.makeText(this, "Profile saved — proceed to capture.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Profile saved â€” proceed to capture.", Toast.LENGTH_SHORT).show();
                         openCameraForEnrollment(studentId, studentName);
                     })
                     .addOnFailureListener(e -> {

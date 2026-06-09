@@ -1,4 +1,4 @@
-﻿package com.example.fattendchakap.ml;
+package com.example.fattendchakap.ml;
 
 import android.content.Context;
 import android.util.Log;

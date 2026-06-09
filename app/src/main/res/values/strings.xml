@@ -27,7 +27,7 @@
     <string name="button_logout">Logout</string>
     <string name="button_app_info">App Info</string>
     <string name="button_change_password">Change Password</string>
-    <string name="settings_title">Settings & Profile</string>
+    <string name="settings_title">Settings &amp; Profile</string>
     <string name="profile_name">Instructor: Aisha Mekonnen</string>
     <string name="login_error_empty">Please fill all empty fields</string>
     <string name="login_error_invalid">Incorrect Email or Password! Try again.</string>
@@ -37,10 +37,10 @@
     <string name="attendance_marked">Attendance marked</string>
     <string name="attendance_ready">Ready for attendance scanning</string>
     <string name="face_capture_success">Face photo saved successfully</string>
+    <string name="settings_section_title">App Info &amp; Security</string>
     <string name="report_title">Attendance Report</string>
     <string name="report_empty">No attendance records found.</string>
     <string name="button_export_sheets">Export to Sheets</string>
     <string name="settings_profile_title">Delegate profile</string>
-    <string name="settings_section_title">App Info & Security</string>
     <string name="settings_logout_confirmation">You have been logged out.</string>
 </resources>

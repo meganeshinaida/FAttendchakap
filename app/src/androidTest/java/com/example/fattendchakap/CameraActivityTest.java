@@ -1,4 +1,4 @@
-﻿package com.example.fattendchakap;
+package com.example.fattendchakap;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.rule.ActivityTestRule;

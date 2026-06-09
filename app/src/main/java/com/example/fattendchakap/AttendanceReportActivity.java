@@ -1,4 +1,4 @@
-﻿package com.example.fattendchakap;
+package com.example.fattendchakap;
 
 import android.os.Bundle;
 import android.view.ViewGroup;
@@ -9,6 +9,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.google.firebase.firestore.Query;
 
 import java.text.SimpleDateFormat;
@@ -49,7 +50,7 @@ public class AttendanceReportActivity extends AppCompatActivity {
                         return;
                     }
                     attendanceListContainer.removeAllViews();
-                    for (var document : querySnapshot.getDocuments()) {
+                    for (QueryDocumentSnapshot document : querySnapshot) {
                         Map<String, Object> record = document.getData();
                         addAttendanceRow(record);
                     }

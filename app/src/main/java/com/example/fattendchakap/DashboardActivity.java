@@ -1,4 +1,4 @@
-﻿package com.example.fattendchakap;
+package com.example.fattendchakap;
 
 import android.content.Intent;
 import android.os.Bundle;

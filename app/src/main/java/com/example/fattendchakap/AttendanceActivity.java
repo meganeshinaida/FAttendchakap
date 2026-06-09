@@ -1,10 +1,8 @@
-﻿package com.example.fattendchakap;
+package com.example.fattendchakap;
 
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
@@ -25,13 +23,12 @@ import androidx.camera.view.PreviewView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
-import com.google.android.gms.tasks.OnFailureListener;
-import com.google.android.gms.tasks.OnSuccessListener;
+import androidx.annotation.OptIn;
+import androidx.camera.core.ExperimentalGetImage;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
-import com.google.firebase.storage.UploadTask;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.face.Face;
 import com.google.mlkit.vision.face.FaceDetection;
@@ -122,8 +119,8 @@ public class AttendanceActivity extends AppCompatActivity {
     private void createFaceDetector() {
         FaceDetectorOptions options = new FaceDetectorOptions.Builder()
                 .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
-                .setContourMode(FaceDetectorOptions.CONTOUR_MODE_NONE)
-                .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_NONE)
+                .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
+                .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL)
                 .build();
         faceDetector = FaceDetection.getClient(options);
     }
@@ -154,6 +151,7 @@ public class AttendanceActivity extends AppCompatActivity {
         }, ContextCompat.getMainExecutor(this));
     }
 
+    @OptIn(markerClass = ExperimentalGetImage.class)
     private void analyzeFrame(ImageProxy imageProxy) {
         if (faceDetector == null) {
             imageProxy.close();
@@ -183,23 +181,38 @@ public class AttendanceActivity extends AppCompatActivity {
             return;
         }
 
-        if (faces.size() > 0) {
-            Face detectedFace = faces.get(0);
-            Map<String, Float> enrolledFeatures = studentDatabase.loadEnrollment(targetStudentId);
-            
-            if (enrolledFeatures != null && "ATTENDANCE".equals(operatingMode)) {
-                Map<String, Float> currentFeatures = embeddingManager.extractFaceFeatures(detectedFace);
-                float similarity = embeddingManager.computeSimilarity(enrolledFeatures, currentFeatures);
-                
-                if (similarity > 0.65f && !attendanceMarked) {
-                    runOnUiThread(() -> recognitionStatusText.setText("Match found! " + String.format("%.1f%%", similarity * 100)));
-                    attendanceMarked = true;
-                    markAttendance();
-                }
+        Face detectedFace = faces.get(0);
+        if ("ATTENDANCE".equals(operatingMode) && !attendanceMarked) {
+            MatchResult match = findBestLocalEnrollmentMatch(detectedFace);
+            if (match != null && match.similarity > 0.65f) {
+                targetStudentId = match.studentId;
+                targetStudentName = match.studentName;
+                attendanceMarked = true;
+                runOnUiThread(() -> recognitionStatusText.setText("Match found! " + String.format("%.1f%%", match.similarity * 100)));
+                markAttendance();
+                return;
             }
         }
-        
+
         runOnUiThread(() -> recognitionStatusText.setText(getString(R.string.status_face_detected)));
+    }
+
+    private MatchResult findBestLocalEnrollmentMatch(Face detectedFace) {
+        Map<String, StudentDatabase.StudentEnrollment> enrollments = studentDatabase.loadAllEnrollments();
+        if (enrollments.isEmpty()) {
+            runOnUiThread(() -> recognitionStatusText.setText("No local enrollments found."));
+            return null;
+        }
+
+        Map<String, Float> currentFeatures = embeddingManager.extractFaceFeatures(detectedFace);
+        MatchResult bestMatch = null;
+        for (StudentDatabase.StudentEnrollment enrollment : enrollments.values()) {
+            float similarity = embeddingManager.computeSimilarity(enrollment.features, currentFeatures);
+            if (bestMatch == null || similarity > bestMatch.similarity) {
+                bestMatch = new MatchResult(enrollment.studentId, enrollment.studentName, similarity);
+            }
+        }
+        return bestMatch;
     }
 
     private void markAttendance() {
@@ -252,6 +265,7 @@ public class AttendanceActivity extends AppCompatActivity {
                             Toast.makeText(this, "No face was detected. Please try again.", Toast.LENGTH_LONG).show();
                             return;
                         }
+                        saveLocalEnrollment(faces.get(0));
                         runOnUiThread(() -> recognitionStatusText.setText(getString(R.string.face_capture_success)));
                         if (firebaseAvailable && storage != null) {
                             uploadEnrollmentPhoto(photoFile);
@@ -273,27 +287,13 @@ public class AttendanceActivity extends AppCompatActivity {
                 .addOnFailureListener(e -> Toast.makeText(AttendanceActivity.this, "Upload failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
     }
 
+    private void saveLocalEnrollment(Face face) {
+        Map<String, Float> features = embeddingManager.extractFaceFeatures(face);
+        studentDatabase.saveEnrollment(targetStudentId, targetStudentName, features);
+        Toast.makeText(this, "Face enrollment saved locally.", Toast.LENGTH_SHORT).show();
+    }
+
     private void saveEnrollmentProfile(String imageUrl) {
-        // Extract embedding from the captured face and save locally
-        if (faceDetector != null) {
-            try {
-                File photoFile = new File(getCacheDir(), "temp_face.jpg");
-                InputImage image = InputImage.fromFilePath(this, Uri.fromFile(photoFile));
-                faceDetector.process(image)
-                        .addOnSuccessListener(faces -> {
-                            if (!faces.isEmpty()) {
-                                Face face = faces.get(0);
-                                Map<String, Float> features = embeddingManager.extractFaceFeatures(face);
-                                studentDatabase.saveEnrollment(targetStudentId, features);
-                                Toast.makeText(this, "Face enrollment saved locally.", Toast.LENGTH_SHORT).show();
-                            }
-                        })
-                        .addOnFailureListener(e -> Toast.makeText(this, "Embedding extraction failed.", Toast.LENGTH_SHORT).show());
-            } catch (IOException e) {
-                Log.e(TAG, "Failed to extract embedding", e);
-            }
-        }
-        
         if (firestore == null) {
             return;
         }
@@ -342,6 +342,18 @@ public class AttendanceActivity extends AppCompatActivity {
         }
         if (embeddingManager != null) {
             embeddingManager.close();
+        }
+    }
+
+    private static class MatchResult {
+        final String studentId;
+        final String studentName;
+        final float similarity;
+
+        MatchResult(String studentId, String studentName, float similarity) {
+            this.studentId = studentId;
+            this.studentName = studentName;
+            this.similarity = similarity;
         }
     }
 }

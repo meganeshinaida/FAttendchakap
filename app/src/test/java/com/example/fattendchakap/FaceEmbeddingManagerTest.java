@@ -1,4 +1,4 @@
-﻿package com.example.fattendchakap;
+package com.example.fattendchakap;
 
 import org.junit.Test;
 import static org.junit.Assert.*;
