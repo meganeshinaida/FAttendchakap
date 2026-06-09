@@ -2,7 +2,7 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF">
+    android:background="@drawable/screen_gradient_bg">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -18,13 +18,26 @@
                 android:id="@+id/btn_back"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="← Student Enrollment"
+                android:drawableStart="@drawable/ic_arrow_back"
+                android:drawablePadding="8dp"
+                android:gravity="center_vertical"
+                android:text="@string/enrollment_title"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="#0F172A"
+                android:textColor="@color/app_text"
                 android:layout_marginBottom="28dp"
                 android:clickable="true"
                 android:focusable="true" />
+
+            <ImageView
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_marginBottom="20dp"
+                android:background="@drawable/icon_badge_bg"
+                android:contentDescription="@string/card_enroll"
+                android:padding="12dp"
+                android:src="@drawable/ic_student"
+                android:tint="@color/app_primary" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -32,7 +45,7 @@
                 android:text="@string/label_full_name"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:textColor="#475569"
+                android:textColor="@color/app_text_muted"
                 android:layout_marginBottom="8dp" />
 
             <EditText
@@ -44,7 +57,8 @@
                 android:paddingHorizontal="16dp"
                 android:background="@drawable/edittext_rouded_bg"
                 android:layout_marginBottom="24dp"
-                android:textColor="#0F172A"
+                android:textColor="@color/app_text"
+                android:textColorHint="@color/app_text_muted"
                 android:textSize="15sp" />
 
             <TextView
@@ -53,7 +67,7 @@
                 android:text="@string/label_student_id"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:textColor="#475569"
+                android:textColor="@color/app_text_muted"
                 android:layout_marginBottom="8dp" />
 
             <EditText
@@ -65,16 +79,32 @@
                 android:paddingHorizontal="16dp"
                 android:background="@drawable/edittext_rouded_bg"
                 android:layout_marginBottom="32dp"
-                android:textColor="#0F172A"
+                android:textColor="@color/app_text"
+                android:textColorHint="@color/app_text_muted"
                 android:textSize="15sp" />
+
+            <ImageView
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/icon_badge_bg"
+                android:contentDescription="@string/button_capture_face"
+                android:padding="9dp"
+                android:src="@drawable/ic_face_scan"
+                android:tint="@color/app_primary" />
 
             <Button
                 android:id="@+id/btn_next_capture"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:background="@drawable/button_rounded_bg"
+                android:drawableStart="@drawable/ic_camera_scan"
+                android:drawablePadding="10dp"
+                android:drawableTint="@color/white"
+                android:gravity="center"
                 android:text="@string/button_capture_face"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/white"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 

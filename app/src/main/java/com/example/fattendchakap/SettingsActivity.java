@@ -38,7 +38,7 @@ public class SettingsActivity extends AppCompatActivity {
             finish();
         });
 
-        btnAppInfo.setOnClickListener(v -> Toast.makeText(this, "FaceAttend v1.0 — Attendance tracking with face capture.", Toast.LENGTH_LONG).show());
+        btnAppInfo.setOnClickListener(v -> Toast.makeText(this, "FaceAttend v1.0 - Attendance tracking with face capture.", Toast.LENGTH_LONG).show());
         btnChangePassword.setOnClickListener(v -> Toast.makeText(this, "Change password is managed by Firebase Auth.", Toast.LENGTH_LONG).show());
     }
 }

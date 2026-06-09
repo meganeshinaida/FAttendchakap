@@ -2,4 +2,21 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="app_background">#F6F8FB</color>
+    <color name="app_background_top">#EDF5FB</color>
+    <color name="app_surface">#FFFFFFFF</color>
+    <color name="app_surface_muted">#EEF3F8</color>
+    <color name="app_primary">#0F4C75</color>
+    <color name="app_primary_dark">#0B2F4A</color>
+    <color name="app_primary_soft">#DDECF7</color>
+    <color name="app_success">#2FA866</color>
+    <color name="app_success_soft">#DCF8E7</color>
+    <color name="app_accent">#C98522</color>
+    <color name="app_accent_soft">#FFF3D9</color>
+    <color name="app_text">#122033</color>
+    <color name="app_text_muted">#536275</color>
+    <color name="app_border">#D7E0EA</color>
+    <color name="app_border_strong">#9FB4C8</color>
+    <color name="app_overlay">#CC122033</color>
+    <color name="app_overlay_soft">#99122033</color>
 </resources>

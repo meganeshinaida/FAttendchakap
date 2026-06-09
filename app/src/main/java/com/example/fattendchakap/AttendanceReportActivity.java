@@ -73,12 +73,16 @@ public class AttendanceReportActivity extends AppCompatActivity {
             timeLabel = new SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()).format(date);
         }
 
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, 0, 0, dp(10));
+
         TextView row = new TextView(this);
-        row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        row.setText(name + "\n" + studentId + " • " + timeLabel);
-        row.setTextColor(getColor(com.google.android.material.R.color.m3_ref_palette_neutral95));
+        row.setLayoutParams(params);
+        row.setBackgroundResource(R.drawable.attendance_row_bg);
+        row.setText(name + "\n" + studentId + " - " + timeLabel);
+        row.setTextColor(getColor(R.color.app_text));
         row.setTextSize(14f);
-        row.setPadding(0, 0, 0, 24);
+        row.setPadding(dp(14), dp(12), dp(14), dp(12));
         attendanceListContainer.addView(row);
     }
 
@@ -87,8 +91,12 @@ public class AttendanceReportActivity extends AppCompatActivity {
         TextView placeholder = new TextView(this);
         placeholder.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         placeholder.setText(message);
-        placeholder.setTextColor(getColor(com.google.android.material.R.color.m3_ref_palette_neutral80));
+        placeholder.setTextColor(getColor(R.color.app_text_muted));
         placeholder.setTextSize(15f);
         attendanceListContainer.addView(placeholder);
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
     }
 }

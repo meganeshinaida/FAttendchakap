@@ -32,7 +32,7 @@
     <string name="login_error_empty">Please fill all empty fields</string>
     <string name="login_error_invalid">Incorrect Email or Password! Try again.</string>
     <string name="enroll_error_empty">Please fill in all profile fields!</string>
-    <string name="enroll_success_saved">Profile saved — proceed to capture.</string>
+    <string name="enroll_success_saved">Profile saved - proceed to capture.</string>
     <string name="enroll_failed_save">Failed saving profile.</string>
     <string name="attendance_marked">Attendance marked</string>
     <string name="attendance_ready">Ready for attendance scanning</string>
