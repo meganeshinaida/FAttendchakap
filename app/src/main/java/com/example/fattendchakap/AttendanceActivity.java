@@ -50,11 +50,13 @@ public class AttendanceActivity extends AppCompatActivity {
 
     private static final String TAG = "FaceAttendCamera";
     private static final int CAMERA_PERMISSION_REQUEST_CODE = 200;
+    private static final int PICK_IMAGE_REQUEST_CODE = 300;
 
     private PreviewView viewFinderView;
     private TextView modeTitleDisplay;
     private TextView recognitionStatusText;
     private Button cameraShutterBtn;
+    private Button uploadImageBtn;
 
     private String operatingMode = "ATTENDANCE";
     private String targetStudentName = "Unknown learner";
@@ -80,6 +82,7 @@ public class AttendanceActivity extends AppCompatActivity {
         modeTitleDisplay = findViewById(R.id.tv_camera_mode_title);
         recognitionStatusText = findViewById(R.id.tv_recognition_status);
         cameraShutterBtn = findViewById(R.id.btn_shutter_capture);
+        uploadImageBtn = findViewById(R.id.btn_upload_image);
 
         firebaseAvailable = FirebaseUtil.initIfNeeded(this);
         if (firebaseAvailable) {
@@ -101,13 +104,16 @@ public class AttendanceActivity extends AppCompatActivity {
             modeTitleDisplay.setText(getString(R.string.camera_mode_enroll) + ": " + targetStudentName);
             recognitionStatusText.setText(getString(R.string.status_align_face));
             cameraShutterBtn.setVisibility(Button.VISIBLE);
+            uploadImageBtn.setVisibility(Button.VISIBLE);
         } else {
             modeTitleDisplay.setText(getString(R.string.camera_mode_attendance));
             recognitionStatusText.setText(getString(R.string.attendance_ready));
             cameraShutterBtn.setVisibility(Button.GONE);
+            uploadImageBtn.setVisibility(Button.GONE);
         }
 
         cameraShutterBtn.setOnClickListener(v -> captureAndSaveFaceTemplate());
+        uploadImageBtn.setOnClickListener(v -> openImagePicker());
 
         if (isCameraPermissionGranted()) {
             initializeCameraHardwareEngine();
@@ -256,8 +262,12 @@ public class AttendanceActivity extends AppCompatActivity {
     }
 
     private void detectAndUploadPhoto(File photoFile) {
+        detectAndUploadImage(Uri.fromFile(photoFile));
+    }
+
+    private void detectAndUploadImage(Uri imageUri) {
         try {
-            InputImage image = InputImage.fromFilePath(this, Uri.fromFile(photoFile));
+            InputImage image = InputImage.fromFilePath(this, imageUri);
             faceDetector.process(image)
                     .addOnSuccessListener(faces -> {
                         if (faces.isEmpty()) {
@@ -268,15 +278,46 @@ public class AttendanceActivity extends AppCompatActivity {
                         saveLocalEnrollment(faces.get(0));
                         runOnUiThread(() -> recognitionStatusText.setText(getString(R.string.face_capture_success)));
                         if (firebaseAvailable && storage != null) {
-                            uploadEnrollmentPhoto(photoFile);
+                            uploadEnrollmentPhoto(imageUri);
                         } else {
                             Toast.makeText(this, "Face image saved locally.", Toast.LENGTH_SHORT).show();
                         }
                     })
                     .addOnFailureListener(e -> Toast.makeText(this, "Face detection failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
         } catch (IOException e) {
-            Toast.makeText(this, "Unable to process photo: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Unable to process image: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void openImagePicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        startActivityForResult(intent, PICK_IMAGE_REQUEST_CODE);
+    }
+
+    private void processSelectedImage(Uri imageUri) {
+        recognitionStatusText.setText("Processing selected image...");
+        detectAndUploadImage(imageUri);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_IMAGE_REQUEST_CODE) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                processSelectedImage(data.getData());
+            } else {
+                Toast.makeText(this, "Image selection canceled.", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private void uploadEnrollmentPhoto(Uri fileUri) {
+        StorageReference reference = storage.getReference().child("enrollments/" + targetStudentId + ".jpg");
+        reference.putFile(fileUri)
+                .addOnSuccessListener(taskSnapshot -> reference.getDownloadUrl().addOnSuccessListener(uri -> saveEnrollmentProfile(uri.toString())))
+                .addOnFailureListener(e -> Toast.makeText(AttendanceActivity.this, "Upload failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
     }
 
     private void uploadEnrollmentPhoto(File photoFile) {

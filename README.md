@@ -46,7 +46,64 @@ Alternatively, set Gradle to use a specific JDK by adding `org.gradle.java.home=
 3. Download `google-services.json` and place it in `app/`.
 4. In Firebase Console enable: Authentication (Email/Password), Firestore, and Storage.
 
+5. In Firestore, create two top-level collections:
+
+   - `students`: one document per student, with fields like `studentId`, `name`, `photoUrl`, `enrolledAt`, and `updatedAt`.
+   - `attendance`: one document per attendance event, with fields like `studentId`, `studentName`, and `timestamp`.
+
+6. In Firebase Storage, use a path such as `enrollments/{studentId}.jpg` for registered face images. The app stores the selected or captured enrollment photo to Storage and saves the download URL in the student document.
+
 Notes: The project currently initializes Firebase safely at runtime — if `google-services.json` is missing, the app will continue to work with local fallbacks.
+
+## Firestore and Storage usage
+
+- Save student profiles to `students/{studentId}`. Example document structure:
+
+```json
+{
+  "studentId": "SE-2025-014",
+  "name": "Alemu Tekle",
+  "photoUrl": "https://...",
+  "enrolledAt": 1700000000000,
+  "updatedAt": null
+}
+```
+
+- Save attendance records to the `attendance` collection:
+
+```json
+{
+  "studentId": "SE-2025-014",
+  "studentName": "Alemu Tekle",
+  "timestamp": "serverTimestamp()"
+}
+```
+
+- Retrieve a student profile by ID:
+
+```java
+firestore.collection("students")
+        .document(studentId)
+        .get()
+        .addOnSuccessListener(snapshot -> {
+            if (snapshot.exists()) {
+                String name = snapshot.getString("name");
+                String photoUrl = snapshot.getString("photoUrl");
+            }
+        });
+```
+
+- Query attendance history for a student:
+
+```java
+firestore.collection("attendance")
+        .whereEqualTo("studentId", studentId)
+        .orderBy("timestamp")
+        .get()
+        .addOnSuccessListener(querySnapshot -> {
+            // process attendance events
+        });
+```
 
 ## Next recommended steps I can take (pick any):
 

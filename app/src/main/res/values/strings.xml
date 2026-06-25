@@ -18,6 +18,7 @@
     <string name="hint_full_name">e.g. Alemu Tekle</string>
     <string name="hint_student_id">e.g. SE-2025-014</string>
     <string name="button_capture_face">Capture Face</string>
+    <string name="button_upload_image">Upload Image</string>
     <string name="camera_mode_enroll">Registering Face</string>
     <string name="camera_mode_attendance">Live Attendance Session</string>
     <string name="status_align_face">Align the face inside the frame</string>

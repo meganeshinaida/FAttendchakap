@@ -62,13 +62,31 @@
             android:textStyle="bold"
             android:layout_marginBottom="16dp" />
 
-        <Button
-            android:id="@+id/btn_shutter_capture"
-            android:layout_width="76dp"
-            android:layout_height="76dp"
-            android:background="@drawable/button_capture_circle"
-            android:text=""
-            android:textColor="@color/app_primary_dark"
-            android:visibility="gone" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center">
+
+            <Button
+                android:id="@+id/btn_shutter_capture"
+                android:layout_width="76dp"
+                android:layout_height="76dp"
+                android:background="@drawable/button_capture_circle"
+                android:text=""
+                android:textColor="@color/app_primary_dark"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/btn_upload_image"
+                android:layout_width="wrap_content"
+                android:layout_height="56dp"
+                android:layout_marginStart="16dp"
+                android:background="@drawable/button_rounded_bg"
+                android:text="@string/button_upload_image"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
 </RelativeLayout>

@@ -68,7 +68,8 @@ public class EnrollmentActivity extends AppCompatActivity {
                         openCameraForEnrollment(studentId, studentName);
                     })
                     .addOnFailureListener(e -> {
-                        Toast.makeText(this, "Failed saving profile: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "Failed saving profile: " + e.getMessage() + ". Starting enrollment anyway.", Toast.LENGTH_LONG).show();
+                        openCameraForEnrollment(studentId, studentName);
                     });
 
             return;
