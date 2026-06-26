@@ -29,8 +29,7 @@ import androidx.annotation.OptIn;
 import androidx.camera.core.ExperimentalGetImage;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FieldValue;
-import com.google.firebase.storage.FirebaseStorage;
-import com.google.firebase.storage.StorageReference;
+import com.example.fattendchakap.storage.BackblazeB2Uploader;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.face.Face;
 import com.google.mlkit.vision.face.FaceDetection;
@@ -71,7 +70,7 @@ public class AttendanceActivity extends AppCompatActivity {
 
     private boolean firebaseAvailable = false;
     private FirebaseFirestore firestore;
-    private FirebaseStorage storage;
+    private BackblazeB2Uploader b2Uploader;
     private boolean attendanceMarked = false;
     private FaceDetector faceDetector;
     private FaceEmbeddingManager embeddingManager;
@@ -93,7 +92,12 @@ public class AttendanceActivity extends AppCompatActivity {
         firebaseAvailable = FirebaseUtil.initIfNeeded(this);
         if (firebaseAvailable) {
             firestore = FirebaseFirestore.getInstance();
-            storage = FirebaseStorage.getInstance();
+            b2Uploader = new BackblazeB2Uploader(
+                    "0050bb907375c4c0000000001",
+                    "K005jelbcW4iv1ApG2ca2z4M1hE0jnk",
+                    "109b4bc990a7033795fc041c",
+                    "FaceAttend"
+            );
         }
 
         embeddingManager = new FaceEmbeddingManager(this);
@@ -324,7 +328,7 @@ public class AttendanceActivity extends AppCompatActivity {
                             return;
                         }
                         saveLocalEnrollment(faces.get(0));
-                        if (firebaseAvailable && storage != null) {
+                        if (firebaseAvailable && b2Uploader != null) {
                             runOnUiThread(() -> recognitionStatusText.setText("Uploading template to cloud..."));
                             uploadEnrollmentPhoto(imageUri);
                         } else {
@@ -369,31 +373,41 @@ public class AttendanceActivity extends AppCompatActivity {
     }
 
     private void uploadEnrollmentPhoto(Uri fileUri) {
-        StorageReference reference = storage.getReference().child("enrollments/" + targetStudentId + ".jpg");
-        reference.putFile(fileUri)
-                .addOnSuccessListener(taskSnapshot -> reference.getDownloadUrl().addOnSuccessListener(uri -> {
-                    runOnUiThread(() -> recognitionStatusText.setText("Saving student profile..."));
-                    saveEnrollmentProfile(uri.toString());
-                }))
-                .addOnFailureListener(e -> {
-                    hideProgress();
-                    runOnUiThread(() -> recognitionStatusText.setText("Cloud sync failed."));
-                    Toast.makeText(AttendanceActivity.this, "Upload failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                });
-    }
+        File tempFile = new File(getCacheDir(), "b2_upload_" + targetStudentId + ".jpg");
+        try {
+            java.io.InputStream inputStream = getContentResolver().openInputStream(fileUri);
+            if (inputStream != null) {
+                java.io.FileOutputStream outputStream = new java.io.FileOutputStream(tempFile);
+                byte[] buffer = new byte[4096];
+                int bytesRead;
+                while ((bytesRead = inputStream.read(buffer)) != -1) {
+                    outputStream.write(buffer, 0, bytesRead);
+                }
+                outputStream.close();
+                inputStream.close();
+            }
+        } catch (java.io.IOException e) {
+            hideProgress();
+            Toast.makeText(this, "Failed to read image: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            return;
+        }
 
-    private void uploadEnrollmentPhoto(File photoFile) {
-        Uri fileUri = Uri.fromFile(photoFile);
-        StorageReference reference = storage.getReference().child("enrollments/" + targetStudentId + ".jpg");
-        reference.putFile(fileUri)
-                .addOnSuccessListener(taskSnapshot -> reference.getDownloadUrl().addOnSuccessListener(uri -> {
-                    runOnUiThread(() -> recognitionStatusText.setText("Saving student profile..."));
-                    saveEnrollmentProfile(uri.toString());
-                }))
-                .addOnFailureListener(e -> {
-                    hideProgress();
-                    runOnUiThread(() -> recognitionStatusText.setText("Cloud sync failed."));
-                    Toast.makeText(AttendanceActivity.this, "Upload failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        b2Uploader.uploadPhoto(tempFile, "enrollments/" + targetStudentId + ".jpg",
+                new BackblazeB2Uploader.UploadCallback() {
+                    @Override
+                    public void onSuccess(String downloadUrl) {
+                        tempFile.delete();
+                        recognitionStatusText.setText("Saving student profile...");
+                        saveEnrollmentProfile(downloadUrl);
+                    }
+
+                    @Override
+                    public void onFailure(String error) {
+                        tempFile.delete();
+                        hideProgress();
+                        recognitionStatusText.setText("Cloud sync failed.");
+                        Toast.makeText(AttendanceActivity.this, "Upload failed: " + error, Toast.LENGTH_LONG).show();
+                    }
                 });
     }
 
