@@ -1,4 +1,4 @@
-﻿<resources>
+<resources>
     <string name="app_name">FaceAttend</string>
     <string name="login_title">Welcome back</string>
     <string name="login_subtitle">Delegate login to manage class attendance</string>
@@ -44,4 +44,12 @@
     <string name="button_export_sheets">Export to Sheets</string>
     <string name="settings_profile_title">Delegate profile</string>
     <string name="settings_logout_confirmation">You have been logged out.</string>
+    <string name="firebase_unavailable_local">Firebase is unavailable. Enrollment continues locally.</string>
+    <string name="firebase_unavailable_attendance">Firebase is unavailable. Attendance stored locally.</string>
+    <string name="button_processing">Processing...</string>
+    <string name="processing_attendance">Saving attendance to cloud...</string>
+    <string name="processing_capture">Analyzing capture...</string>
+    <string name="processing_image">Analyzing image...</string>
+    <string name="attendance_saved_success">Attendance saved successfully!</string>
+    <string name="attendance_save_failed">Failed saving attendance.</string>
 </resources>

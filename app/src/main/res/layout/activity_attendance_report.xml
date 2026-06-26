@@ -1,5 +1,6 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/screen_gradient_bg">
@@ -37,6 +38,15 @@
             android:textColor="@color/app_text_muted"
             android:layout_marginBottom="22dp" />
 
+        <ProgressBar
+            android:id="@+id/report_progress"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_margin="20dp"
+            android:visibility="gone"
+            android:indeterminate="true" />
+
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -57,6 +67,7 @@
             android:layout_height="56dp"
             android:layout_marginTop="20dp"
             android:background="@drawable/button_rounded_bg"
+            app:backgroundTint="@null"
             android:drawableStart="@drawable/ic_export"
             android:drawablePadding="10dp"
             android:drawableTint="@color/white"

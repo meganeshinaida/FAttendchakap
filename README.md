@@ -74,7 +74,7 @@ Notes: The project currently initializes Firebase safely at runtime — if `goog
 ```json
 {
   "studentId": "SE-2025-014",
-  "studentName": "Alemu Tekle",
+  "studentName": "Temfack megane",
   "timestamp": "serverTimestamp()"
 }
 ```

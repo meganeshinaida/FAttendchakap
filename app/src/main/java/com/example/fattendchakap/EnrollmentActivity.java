@@ -5,6 +5,7 @@ import android.text.TextUtils;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
@@ -20,6 +21,7 @@ public class EnrollmentActivity extends AppCompatActivity {
     private EditText studentNameInput;
     private Button nextCaptureBtn;
     private TextView backBtn;
+    private ProgressBar enrollProgress;
 
     private boolean firebaseAvailable = false;
     private FirebaseFirestore firestore;
@@ -38,6 +40,7 @@ public class EnrollmentActivity extends AppCompatActivity {
         studentNameInput = findViewById(R.id.et_student_name);
         nextCaptureBtn = findViewById(R.id.btn_next_capture);
         backBtn = findViewById(R.id.btn_back);
+        enrollProgress = findViewById(R.id.enroll_progress);
 
         // Simple back button navigation to return to Dashboard
         backBtn.setOnClickListener(v -> finish());
@@ -50,10 +53,11 @@ public class EnrollmentActivity extends AppCompatActivity {
         String studentName = studentNameInput.getText().toString().trim();
 
         if (TextUtils.isEmpty(studentId) || TextUtils.isEmpty(studentName)) {
-            Toast.makeText(this, "Please fill in all profile fields!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.enroll_error_empty), Toast.LENGTH_SHORT).show();
             return;
         }
 
+        setEnrollmentLoading(true);
         if (firebaseAvailable && firestore != null) {
             Map<String, Object> student = new HashMap<>();
             student.put("studentId", studentId);
@@ -64,18 +68,20 @@ public class EnrollmentActivity extends AppCompatActivity {
                     .document(studentId)
                     .set(student)
                     .addOnSuccessListener(aVoid -> {
+                        setEnrollmentLoading(false);
                         Toast.makeText(this, getString(R.string.enroll_success_saved), Toast.LENGTH_SHORT).show();
                         openCameraForEnrollment(studentId, studentName);
                     })
                     .addOnFailureListener(e -> {
-                        Toast.makeText(this, "Failed saving profile: " + e.getMessage() + ". Starting enrollment anyway.", Toast.LENGTH_LONG).show();
+                        setEnrollmentLoading(false);
+                        Toast.makeText(this, getString(R.string.enroll_failed_save) + ": " + e.getMessage() + ". Enrollment continues locally.", Toast.LENGTH_LONG).show();
                         openCameraForEnrollment(studentId, studentName);
                     });
-
             return;
         }
 
-        // Fallback: proceed without remote persistence
+        setEnrollmentLoading(false);
+        Toast.makeText(this, getString(R.string.firebase_unavailable_local), Toast.LENGTH_LONG).show();
         openCameraForEnrollment(studentId, studentName);
     }
 
@@ -85,5 +91,12 @@ public class EnrollmentActivity extends AppCompatActivity {
         goToCamera.putExtra("STUDENT_NAME", name);
         goToCamera.putExtra("MODE", "ENROLL"); // Tells the camera screen to act as an enrollment engine
         startActivity(goToCamera);
+    }
+
+    private void setEnrollmentLoading(boolean loading) {
+        enrollProgress.setVisibility(loading ? View.VISIBLE : View.GONE);
+        nextCaptureBtn.setEnabled(!loading);
+        backBtn.setEnabled(!loading);
+        nextCaptureBtn.setText(loading ? getString(R.string.button_processing) : getString(R.string.button_capture_face));
     }
 }

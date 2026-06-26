@@ -6,7 +6,9 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.widget.Button;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -57,6 +59,8 @@ public class AttendanceActivity extends AppCompatActivity {
     private TextView recognitionStatusText;
     private Button cameraShutterBtn;
     private Button uploadImageBtn;
+    private ProgressBar progressLoader;
+    private TextView progressStatusText;
 
     private String operatingMode = "ATTENDANCE";
     private String targetStudentName = "Unknown learner";
@@ -83,6 +87,8 @@ public class AttendanceActivity extends AppCompatActivity {
         recognitionStatusText = findViewById(R.id.tv_recognition_status);
         cameraShutterBtn = findViewById(R.id.btn_shutter_capture);
         uploadImageBtn = findViewById(R.id.btn_upload_image);
+        progressLoader = findViewById(R.id.progress_loader);
+        progressStatusText = findViewById(R.id.tv_progress_status);
 
         firebaseAvailable = FirebaseUtil.initIfNeeded(this);
         if (firebaseAvailable) {
@@ -119,6 +125,37 @@ public class AttendanceActivity extends AppCompatActivity {
             initializeCameraHardwareEngine();
         } else {
             requestCameraPermission();
+        }
+    }
+
+    private void showProgress(String status) {
+        if (progressLoader != null) {
+            progressLoader.setVisibility(View.VISIBLE);
+        }
+        if (progressStatusText != null) {
+            progressStatusText.setVisibility(View.VISIBLE);
+            progressStatusText.setText(status);
+        }
+        if (cameraShutterBtn != null) {
+            cameraShutterBtn.setEnabled(false);
+        }
+        if (uploadImageBtn != null) {
+            uploadImageBtn.setEnabled(false);
+        }
+    }
+
+    private void hideProgress() {
+        if (progressLoader != null) {
+            progressLoader.setVisibility(View.GONE);
+        }
+        if (progressStatusText != null) {
+            progressStatusText.setVisibility(View.GONE);
+        }
+        if (cameraShutterBtn != null) {
+            cameraShutterBtn.setEnabled(true);
+        }
+        if (uploadImageBtn != null) {
+            uploadImageBtn.setEnabled(true);
         }
     }
 
@@ -222,12 +259,14 @@ public class AttendanceActivity extends AppCompatActivity {
     }
 
     private void markAttendance() {
-        runOnUiThread(() -> recognitionStatusText.setText(getString(R.string.attendance_marked)));
         if (!firebaseAvailable || firestore == null) {
-            Toast.makeText(this, "Attendance captured locally.", Toast.LENGTH_SHORT).show();
+            hideProgress();
+            Toast.makeText(this, getString(R.string.firebase_unavailable_attendance), Toast.LENGTH_LONG).show();
+            runOnUiThread(() -> recognitionStatusText.setText("Attendance saved locally."));
             return;
         }
 
+        showProgress(getString(R.string.processing_attendance));
         Map<String, Object> attendanceRecord = new HashMap<>();
         attendanceRecord.put("studentName", targetStudentName != null ? targetStudentName : "Unknown learner");
         attendanceRecord.put("studentId", targetStudentId != null ? targetStudentId : "ANON");
@@ -235,8 +274,16 @@ public class AttendanceActivity extends AppCompatActivity {
 
         firestore.collection("attendance")
                 .add(attendanceRecord)
-                .addOnSuccessListener(documentReference -> Toast.makeText(this, "Attendance record saved.", Toast.LENGTH_SHORT).show())
-                .addOnFailureListener(e -> Toast.makeText(this, "Unable to save attendance: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                .addOnSuccessListener(documentReference -> {
+                    hideProgress();
+                    runOnUiThread(() -> recognitionStatusText.setText(getString(R.string.attendance_marked)));
+                    Toast.makeText(this, getString(R.string.attendance_saved_success), Toast.LENGTH_SHORT).show();
+                })
+                .addOnFailureListener(e -> {
+                    hideProgress();
+                    runOnUiThread(() -> recognitionStatusText.setText("Failed to save attendance."));
+                    Toast.makeText(this, getString(R.string.attendance_save_failed) + ": " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
     }
 
     private void captureAndSaveFaceTemplate() {
@@ -244,7 +291,7 @@ public class AttendanceActivity extends AppCompatActivity {
             return;
         }
 
-        recognitionStatusText.setText("Processing capture...");
+        showProgress(getString(R.string.processing_capture));
         File photoFile = new File(getCacheDir(), "face_capture_" + System.currentTimeMillis() + ".jpg");
         ImageCapture.OutputFileOptions options = new ImageCapture.OutputFileOptions.Builder(photoFile).build();
 
@@ -271,20 +318,27 @@ public class AttendanceActivity extends AppCompatActivity {
             faceDetector.process(image)
                     .addOnSuccessListener(faces -> {
                         if (faces.isEmpty()) {
+                            hideProgress();
                             runOnUiThread(() -> recognitionStatusText.setText(getString(R.string.status_face_not_found)));
                             Toast.makeText(this, "No face was detected. Please try again.", Toast.LENGTH_LONG).show();
                             return;
                         }
                         saveLocalEnrollment(faces.get(0));
-                        runOnUiThread(() -> recognitionStatusText.setText(getString(R.string.face_capture_success)));
                         if (firebaseAvailable && storage != null) {
+                            runOnUiThread(() -> recognitionStatusText.setText("Uploading template to cloud..."));
                             uploadEnrollmentPhoto(imageUri);
                         } else {
+                            hideProgress();
+                            runOnUiThread(() -> recognitionStatusText.setText("Saved locally (offline)."));
                             Toast.makeText(this, "Face image saved locally.", Toast.LENGTH_SHORT).show();
                         }
                     })
-                    .addOnFailureListener(e -> Toast.makeText(this, "Face detection failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                    .addOnFailureListener(e -> {
+                        hideProgress();
+                        Toast.makeText(this, "Face detection failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    });
         } catch (IOException e) {
+            hideProgress();
             Toast.makeText(this, "Unable to process image: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
@@ -297,7 +351,8 @@ public class AttendanceActivity extends AppCompatActivity {
     }
 
     private void processSelectedImage(Uri imageUri) {
-        recognitionStatusText.setText("Processing selected image...");
+        showProgress(getString(R.string.processing_image));
+        recognitionStatusText.setText(getString(R.string.status_detecting));
         detectAndUploadImage(imageUri);
     }
 
@@ -316,16 +371,30 @@ public class AttendanceActivity extends AppCompatActivity {
     private void uploadEnrollmentPhoto(Uri fileUri) {
         StorageReference reference = storage.getReference().child("enrollments/" + targetStudentId + ".jpg");
         reference.putFile(fileUri)
-                .addOnSuccessListener(taskSnapshot -> reference.getDownloadUrl().addOnSuccessListener(uri -> saveEnrollmentProfile(uri.toString())))
-                .addOnFailureListener(e -> Toast.makeText(AttendanceActivity.this, "Upload failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                .addOnSuccessListener(taskSnapshot -> reference.getDownloadUrl().addOnSuccessListener(uri -> {
+                    runOnUiThread(() -> recognitionStatusText.setText("Saving student profile..."));
+                    saveEnrollmentProfile(uri.toString());
+                }))
+                .addOnFailureListener(e -> {
+                    hideProgress();
+                    runOnUiThread(() -> recognitionStatusText.setText("Cloud sync failed."));
+                    Toast.makeText(AttendanceActivity.this, "Upload failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
     }
 
     private void uploadEnrollmentPhoto(File photoFile) {
         Uri fileUri = Uri.fromFile(photoFile);
         StorageReference reference = storage.getReference().child("enrollments/" + targetStudentId + ".jpg");
         reference.putFile(fileUri)
-                .addOnSuccessListener(taskSnapshot -> reference.getDownloadUrl().addOnSuccessListener(uri -> saveEnrollmentProfile(uri.toString())))
-                .addOnFailureListener(e -> Toast.makeText(AttendanceActivity.this, "Upload failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                .addOnSuccessListener(taskSnapshot -> reference.getDownloadUrl().addOnSuccessListener(uri -> {
+                    runOnUiThread(() -> recognitionStatusText.setText("Saving student profile..."));
+                    saveEnrollmentProfile(uri.toString());
+                }))
+                .addOnFailureListener(e -> {
+                    hideProgress();
+                    runOnUiThread(() -> recognitionStatusText.setText("Cloud sync failed."));
+                    Toast.makeText(AttendanceActivity.this, "Upload failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
     }
 
     private void saveLocalEnrollment(Face face) {
@@ -336,6 +405,7 @@ public class AttendanceActivity extends AppCompatActivity {
 
     private void saveEnrollmentProfile(String imageUrl) {
         if (firestore == null) {
+            hideProgress();
             return;
         }
 
@@ -348,8 +418,16 @@ public class AttendanceActivity extends AppCompatActivity {
         firestore.collection("students")
                 .document(targetStudentId)
                 .set(student)
-                .addOnSuccessListener(aVoid -> Toast.makeText(AttendanceActivity.this, "Student profile updated.", Toast.LENGTH_SHORT).show())
-                .addOnFailureListener(e -> Toast.makeText(AttendanceActivity.this, "Profile save failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                .addOnSuccessListener(aVoid -> {
+                    hideProgress();
+                    runOnUiThread(() -> recognitionStatusText.setText(getString(R.string.face_capture_success)));
+                    Toast.makeText(AttendanceActivity.this, "Student profile updated.", Toast.LENGTH_SHORT).show();
+                })
+                .addOnFailureListener(e -> {
+                    hideProgress();
+                    runOnUiThread(() -> recognitionStatusText.setText("Profile save failed."));
+                    Toast.makeText(AttendanceActivity.this, "Profile save failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
     }
 
     private boolean isCameraPermissionGranted() {

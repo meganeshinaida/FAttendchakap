@@ -1,8 +1,10 @@
 package com.example.fattendchakap;
 
 import android.os.Bundle;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -21,6 +23,7 @@ import java.util.Map;
 public class AttendanceReportActivity extends AppCompatActivity {
 
     private LinearLayout attendanceListContainer;
+    private ProgressBar reportProgress;
     private FirebaseFirestore firestore;
     private boolean firebaseAvailable = false;
 
@@ -30,6 +33,7 @@ public class AttendanceReportActivity extends AppCompatActivity {
         setContentView(R.layout.activity_attendance_report);
 
         attendanceListContainer = findViewById(R.id.attendance_list_container);
+        reportProgress = findViewById(R.id.report_progress);
         firebaseAvailable = FirebaseUtil.initIfNeeded(this);
         if (firebaseAvailable) {
             firestore = FirebaseFirestore.getInstance();
@@ -40,11 +44,17 @@ public class AttendanceReportActivity extends AppCompatActivity {
     }
 
     private void loadAttendanceRecords() {
+        if (reportProgress != null) {
+            reportProgress.setVisibility(View.VISIBLE);
+        }
         firestore.collection("attendance")
                 .orderBy("timestamp", Query.Direction.DESCENDING)
                 .limit(20)
                 .get()
                 .addOnSuccessListener(querySnapshot -> {
+                    if (reportProgress != null) {
+                        reportProgress.setVisibility(View.GONE);
+                    }
                     if (querySnapshot.isEmpty()) {
                         showPlaceholderRecord(getString(R.string.report_empty));
                         return;
@@ -56,6 +66,9 @@ public class AttendanceReportActivity extends AppCompatActivity {
                     }
                 })
                 .addOnFailureListener(e -> {
+                    if (reportProgress != null) {
+                        reportProgress.setVisibility(View.GONE);
+                    }
                     showPlaceholderRecord(getString(R.string.report_empty));
                     Toast.makeText(this, "Unable to load report: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });

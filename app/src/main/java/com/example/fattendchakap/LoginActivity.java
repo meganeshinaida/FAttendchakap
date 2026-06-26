@@ -5,6 +5,7 @@ import android.text.TextUtils;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ProgressBar;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -15,6 +16,7 @@ public class LoginActivity extends AppCompatActivity {
     private EditText emailInput;
     private EditText passwordInput;
     private Button loginBtn;
+    private ProgressBar loginProgress;
     private boolean firebaseAvailable = false;
     private FirebaseAuth firebaseAuth;
 
@@ -33,6 +35,7 @@ public class LoginActivity extends AppCompatActivity {
         emailInput = findViewById(R.id.email_input);
         passwordInput = findViewById(R.id.password_input);
         loginBtn=findViewById(R.id.btn_login);
+        loginProgress = findViewById(R.id.login_progress);
 
         loginBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -52,10 +55,12 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
+        setLoginLoading(true);
         if (firebaseAvailable) {
             // Use Firebase Authentication when available
             firebaseAuth.signInWithEmailAndPassword(email, password)
                     .addOnCompleteListener(this, task -> {
+                        setLoginLoading(false);
                         if (task.isSuccessful()) {
                             FirebaseUser user = firebaseAuth.getCurrentUser();
                             Intent goToDashboard = new Intent(LoginActivity.this, DashboardActivity.class);
@@ -70,16 +75,33 @@ public class LoginActivity extends AppCompatActivity {
 
         // Fallback: local development credential (kept for offline testing)
         if(email.equals("megane@yibs.com") && password.equals("123456789")){
-
+            setLoginLoading(false);
             Intent goToDashboard = new Intent(LoginActivity.this,DashboardActivity.class);
             startActivity(goToDashboard);
 
             finish();
 
         }else{
+            setLoginLoading(false);
             Toast.makeText(this,"Incorrect Email or Password ! Try again.",Toast.LENGTH_SHORT).show();
         }
 
+    }
+
+    private void setLoginLoading(boolean loading) {
+        if (loginProgress != null) {
+            loginProgress.setVisibility(loading ? View.VISIBLE : View.GONE);
+        }
+        if (loginBtn != null) {
+            loginBtn.setEnabled(!loading);
+            loginBtn.setText(loading ? "Logging in..." : getString(R.string.button_login));
+        }
+        if (emailInput != null) {
+            emailInput.setEnabled(!loading);
+        }
+        if (passwordInput != null) {
+            passwordInput.setEnabled(!loading);
+        }
     }
 
 }
