@@ -21,99 +21,298 @@ Files added/modified (high level):
 ## Current status and blocker
 
 - Code and UI updated locally in the workspace.
-- Build failed on this machine due to Java/Gradle compatibility: Gradle reported "Unsupported class file major version 70" (local JVM is Java 26). To build, use a Java 17/21 JDK.
+FaceAttend Chakap – Android Face Recognition Attendance System
 
-## How to build locally (Windows)
+FaceAttend Chakap is a Java-based Android application developed to automate classroom attendance using facial detection and face-based student identification.
 
-1. Install a compatible JDK (Adoptium Temurin or Oracle) — JDK 17 or 21 recommended.
-2. Set `JAVA_HOME` to the JDK installation directory and add `%JAVA_HOME%\bin` to `PATH`.
+The project was developed as part of the Mobile Development course for the BTech Software Engineering class at Yaoundé International Business School (YIBS).
 
-PowerShell example (run as your user, edit path to your JDK):
+The application provides a digital approach to classroom attendance management. It allows students to be enrolled, captures and processes faces through a mobile device camera, identifies enrolled students through face matching, and records attendance automatically.
 
-```powershell
-setx JAVA_HOME "C:\Program Files\Java\jdk-17.0.8" -m
-$env:JAVA_HOME = 'C:\Program Files\Java\jdk-17.0.8'
-$env:Path = "$env:JAVA_HOME\bin;" + $env:Path
-.\gradlew.bat app:assembleDebug
-```
+About the Project
 
-Alternatively, set Gradle to use a specific JDK by adding `org.gradle.java.home=C:/Program Files/Java/jdk-17.0.8` to `gradle.properties`.
+Traditional classroom attendance methods often involve manually calling student names or signing attendance sheets. These approaches can be time-consuming and may lead to errors.
 
-## Firebase setup (required for remote features)
+FaceAttend Chakap explores how mobile application development and computer vision can be combined to improve this process.
 
-1. Create a Firebase project at https://console.firebase.google.com/
-2. Register an Android app with package `com.example.fattendchakap`.
-3. Download `google-services.json` and place it in `app/`.
-4. In Firebase Console enable: Authentication (Email/Password), Firestore, and Storage.
+The application integrates Android CameraX, Google ML Kit, facial feature processing, and cloud services to support student enrollment and attendance tracking.
 
-5. In Firestore, create two top-level collections:
+Features
 
-   - `students`: one document per student, with fields like `studentId`, `name`, `photoUrl`, `enrolledAt`, and `updatedAt`.
-   - `attendance`: one document per attendance event, with fields like `studentId`, `studentName`, and `timestamp`.
+1. Authentication
 
-6. In Firebase Storage, use a path such as `enrollments/{studentId}.jpg` for registered face images. The app stores the selected or captured enrollment photo to Storage and saves the download URL in the student document.
+- Login interface for authorized users.
+- Firebase Authentication integration.
+- Session logout functionality.
 
-Notes: The project currently initializes Firebase safely at runtime — if `google-services.json` is missing, the app will continue to work with local fallbacks.
+2. Student Enrollment
 
-## Firestore and Storage usage
+- Register students using their student ID and full name.
+- Capture student face images using the device camera.
+- Upload an existing image from the device gallery.
+- Detect faces before saving enrollment information.
+- Store extracted facial attributes locally.
+- Save student profiles in Cloud Firestore.
 
-- Save student profiles to `students/{studentId}`. Example document structure:
+3. Face Recognition and Attendance
 
-```json
+- Real-time camera preview using CameraX.
+- Face detection using Google ML Kit.
+- Facial feature extraction and comparison.
+- Matching against previously enrolled students.
+- Automatic attendance recording when a sufficiently close match is found.
+- Attendance status feedback during scanning.
+
+4. Attendance Reports
+
+- Retrieve attendance records from Cloud Firestore.
+- Display student names and identification numbers.
+- Display attendance dates and timestamps.
+- View recent attendance history.
+
+5. Settings
+
+- Logout functionality.
+- Application information.
+- Password management information through Firebase Authentication.
+
+Technologies Used
+
+Technology| Application
+Java| Native Android development
+XML| User interface design
+Android Studio| Development environment
+CameraX| Camera preview and image capture
+Google ML Kit| Face detection and facial attribute extraction
+TensorFlow Lite| Machine learning library included in the project dependencies
+Firebase Authentication| User authentication
+Cloud Firestore| Student profiles and attendance records
+Backblaze B2| Cloud image storage
+SharedPreferences| Local storage of student enrollment features
+OkHttp| HTTP communication with Backblaze B2
+Gson| JSON serialization and deserialization
+
+Application Workflow
+
+The application follows an enrollment-to-attendance workflow.
+
+Student Enrollment
+
+1. The administrator accesses the enrollment module.
+2. Student information, including the student ID and full name, is provided.
+3. The application opens the camera interface.
+4. The administrator captures a face or selects an existing image.
+5. ML Kit detects the face in the selected image.
+6. Facial attributes are extracted and stored locally for subsequent matching.
+7. Student information is synchronized with Firebase, while the enrollment image is uploaded to Backblaze B2 when cloud services are available.
+
+Attendance Recording
+
+1. The administrator opens the attendance module.
+2. CameraX initializes the camera and displays a live preview.
+3. ML Kit continuously processes camera frames to detect faces.
+4. When a face is detected, its facial attributes are extracted.
+5. The extracted attributes are compared against locally enrolled student records.
+6. If the similarity score exceeds the configured matching threshold, the corresponding student is identified.
+7. The attendance record is submitted to Cloud Firestore with the student's ID, name, and server timestamp.
+
+Application Architecture
+
+The application is organized into activities, machine-learning utilities, local data management, and cloud-storage components.
+
+Main Application Components
+
+Component| Responsibility
+"SplashActivity"| Application launch screen
+"LoginActivity"| User authentication
+"DashboardActivity"| Navigation to application modules
+"EnrollmentActivity"| Student registration
+"AttendanceActivity"| Camera processing, face matching, and attendance recording
+"AttendanceReportActivity"| Attendance history and reporting
+"SettingsActivity"| Application settings and logout
+"FirebaseUtil"| Firebase initialization
+
+Supporting Packages
+
+- "ml/FaceEmbeddingManager.java" – Handles facial attribute extraction and similarity calculations.
+- "db/StudentDatabase.java" – Manages locally stored student enrollment features using SharedPreferences.
+- "storage/BackblazeB2Uploader.java" – Handles authentication and image uploads to Backblaze B2.
+
+Project Structure
+
+FAttendchakap/
+│
+├── app/
+│   └── src/
+│       └── main/
+│           ├── java/
+│           │   └── com/example/fattendchakap/
+│           │       ├── SplashActivity.java
+│           │       ├── LoginActivity.java
+│           │       ├── DashboardActivity.java
+│           │       ├── EnrollmentActivity.java
+│           │       ├── AttendanceActivity.java
+│           │       ├── AttendanceReportActivity.java
+│           │       ├── SettingsActivity.java
+│           │       ├── FirebaseUtil.java
+│           │       │
+│           │       ├── ml/
+│           │       │   └── FaceEmbeddingManager.java
+│           │       │
+│           │       ├── db/
+│           │       │   └── StudentDatabase.java
+│           │       │
+│           │       └── storage/
+│           │           └── BackblazeB2Uploader.java
+│           │
+│           ├── res/
+│           │   ├── layout/
+│           │   ├── drawable/
+│           │   └── values/
+│           │
+│           └── AndroidManifest.xml
+│
+├── gradle/
+│   └── libs.versions.toml
+│
+├── build.gradle
+├── settings.gradle
+├── gradlew
+├── gradlew.bat
+└── README.md
+
+The structure highlights the main source files and directories; additional resources and configuration files are omitted for readability.
+
+Database and Cloud Storage
+
+Cloud Firestore
+
+The application uses Cloud Firestore to manage student information and attendance records.
+
+Students collection
+
+Stores registered student profiles.
+
+Example:
+
 {
   "studentId": "SE-2025-014",
-  "name": "Alemu Tekle",
-  "photoUrl": "https://...",
-  "enrolledAt": 1700000000000,
-  "updatedAt": null
+  "name": "Student Name",
+  "photoUrl": "https://example.com/face.jpg",
+  "enrolledAt": 1700000000000
 }
-```
 
-- Save attendance records to the `attendance` collection:
+Attendance collection
 
-```json
+Stores attendance events.
+
+Example:
+
 {
   "studentId": "SE-2025-014",
-  "studentName": "Temfack megane",
-  "timestamp": "serverTimestamp()"
+  "studentName": "Student Name",
+  "timestamp": "Firestore server timestamp"
 }
-```
 
-- Retrieve a student profile by ID:
+Local Storage
 
-```java
-firestore.collection("students")
-        .document(studentId)
-        .get()
-        .addOnSuccessListener(snapshot -> {
-            if (snapshot.exists()) {
-                String name = snapshot.getString("name");
-                String photoUrl = snapshot.getString("photoUrl");
-            }
-        });
-```
+Android SharedPreferences is used to persist locally enrolled student facial attributes and student names.
 
-- Query attendance history for a student:
+This allows the attendance matching process to access enrollment information directly from the device.
 
-```java
-firestore.collection("attendance")
-        .whereEqualTo("studentId", studentId)
-        .orderBy("timestamp")
-        .get()
-        .addOnSuccessListener(querySnapshot -> {
-            // process attendance events
-        });
-```
+Backblaze B2
 
-## Next recommended steps I can take (pick any):
+Backblaze B2 provides cloud storage for student enrollment images.
 
-- Finish on-device face-recognition embeddings (TensorFlow Lite model + local matching).
-- Improve UI assets (download and add production icons and photos).
-- Add unit and instrumentation tests for camera and Firestore flows.
-- Prepare a signed release build and CI instructions.
+The application uses an HTTP-based upload implementation with OkHttp to communicate with the Backblaze B2 API.
 
-If you want me to continue, tell me which of the next steps to prioritize. Also confirm whether you want me to install a specific TFLite model for embeddings or if you'd prefer a cloud matching approach.
+Getting Started
+
+Prerequisites
+
+- Android Studio.
+- JDK 17 or a JDK compatible with the project's Gradle configuration.
+- Android device or emulator.
+- Internet connection for cloud-based functionality.
+- Firebase project.
+- Backblaze B2 storage bucket.
+
+Installation
+
+1. Clone the repository
+
+git clone https://github.com/meganeshinaida/FAttendchakap.git
+
+2. Open the project
+
+Open the cloned project in Android Studio and allow Gradle to synchronize the dependencies.
+
+3. Configure Firebase
+
+- Create a project in the "Firebase Console" (https://console.firebase.google.com/).
+- Register an Android application with the package name:
+
+com.example.fattendchakap
+
+- Download "google-services.json".
+- Place the file inside the "app/" directory.
+- Enable Email/Password Authentication and Cloud Firestore.
+
+4. Configure Backblaze B2
+
+Create a Backblaze B2 bucket and configure the application's storage integration with the appropriate bucket details and credentials.
+
+For security, credentials should be supplied through a secure configuration mechanism rather than committed directly to source control.
+
+5. Run the application
+
+Connect an Android device or start an emulator, then build and run the application from Android Studio.
+
+Android Configuration
+
+Configuration| Value
+Application ID| "com.example.fattendchakap"
+Minimum SDK| 28
+Compile SDK| 34
+Target SDK| 34
+Version| 1.0
+Language| Java
+
+Learning Outcomes
+
+Developing FaceAttend Chakap provided practical experience in:
+
+- Native Android development using Java.
+- Designing mobile interfaces using XML.
+- Working with Android camera APIs and CameraX.
+- Integrating Google ML Kit for computer vision.
+- Exploring facial feature extraction and similarity matching.
+- Integrating Firebase Authentication and Cloud Firestore.
+- Implementing cloud image uploads using Backblaze B2.
+- Managing local and cloud-based application data.
+- Applying software engineering concepts to a real classroom problem.
+
+Project Information
+
+Detail| Description
+Project Name| FaceAttend Chakap
+Project Type| Android Mobile Application
+Academic Programme| BTech Software Engineering
+Institution| Yaoundé International Business School (YIBS)
+Course| Mobile Development
+Platform| Android
+Programming Language| Java
+Status| Completed
+
+Author
+
+Megane Shinaïda
+
+BTech Software Engineering
+Yaoundé International Business School (YIBS)
+
+Repository: "FAttendchakap on GitHub" (https://github.com/meganeshinaida/FAttendchakap)
 
 ---
 
-Author: automated edits by the project helper (I will not leave visible AI traces in the UI strings/assets).
+Built as an academic project to explore the application of mobile development and computer vision in classroom attendance management.
